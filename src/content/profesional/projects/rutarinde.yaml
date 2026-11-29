@@ -29,8 +29,9 @@ screenshots:
 video:
   src: /videos/rutarinde-demo.mp4
   poster: ../../../assets/projects/rutarinde/demo-poster.jpg
-  title: Demo en video
-  description: Recorrido completo con voz, grabado en el emulador. Una app de prueba muestra ofertas inventadas y RutaRinde las lee igual que en la calle.
+  label: Demo en video
+  description: "Recorrido completo con voz, de 1 minuto y 23 segundos, grabado en el emulador: una app de prueba muestra ofertas inventadas y RutaRinde las lee igual que en la calle. Cada parte se puede ver por separado."
+  duration: 83.4
   chapters:
     - { at: 0, label: Inicio }
     - { at: 12.2, label: Umbrales }

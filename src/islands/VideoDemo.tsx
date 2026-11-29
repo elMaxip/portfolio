@@ -3,16 +3,17 @@ import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } f
 export interface Video {
   src: string;
   poster: string;
-  title: string;
+  label: string;
   description: string;
+  /** Segundos; para la línea de tiempo antes de descargar el video. */
+  duration: number;
   chapters: { at: number; label: string }[];
 }
 
 interface Props {
   video: Video;
-  /** Para el nombre accesible y el id. */
-  project: { id: string; name: string };
-  /** La ventana del proyecto está a la vista: si deja de estarlo, el video se pausa. */
+  name: string;
+  /** El video está a la vista: si deja de estarlo, se pausa. */
   active: boolean;
 }
 
@@ -24,25 +25,36 @@ const clock = (s: number) => {
 
 /**
  * Reproductor de la demo con controles propios, al estilo de la terminal. Sin JavaScript queda el
- * video con los controles del navegador. El video no se descarga hasta que se reproduce.
+ * video con los controles del navegador.
+ *
+ * Cloudflare Pages no responde a pedidos por rangos: entrega el archivo entero cada vez, y así el
+ * navegador no puede saltar a una parte que aún no bajó (vuelve al segundo 0). Por eso, al darle
+ * play, el video se descarga completo (son pocos MB) y se reproduce desde memoria.
  */
-export default function VideoDemo({ video, project, active }: Props) {
+export default function VideoDemo({ video, name, active }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
-  const [started, setStarted] = useState(false);
+  const [blob, setBlob] = useState<string | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const [waiting, setWaiting] = useState(false);
   const [muted, setMuted] = useState(false);
   const [time, setTime] = useState(0);
-  const [length, setLength] = useState(0);
   const [full, setFull] = useState(false);
+  /** Adónde ir y si reproducir, apenas esté descargado. */
+  const pending = useRef<{ at: number; play: boolean } | null>(null);
+  const loading = useRef(false);
+  const total = video.duration;
 
   // Con JavaScript se cambian los controles del navegador por los propios
   useEffect(() => setReady(true), []);
 
   useEffect(() => {
-    if (!active) el.current?.pause();
+    if (!active) {
+      el.current?.pause();
+      if (pending.current) pending.current.play = false;
+    }
   }, [active]);
 
   useEffect(() => {
@@ -51,23 +63,68 @@ export default function VideoDemo({ video, project, active }: Props) {
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
 
+  useEffect(() => () => void (blob && URL.revokeObjectURL(blob)), [blob]);
+
+  const download = async () => {
+    if (loading.current) return;
+    loading.current = true;
+    setFailed(false);
+    setProgress(0);
+    try {
+      const res = await fetch(video.src);
+      if (!res.ok || !res.body) throw new Error(String(res.status));
+      const size = Number(res.headers.get("content-length")) || 0;
+      const reader = res.body.getReader();
+      const parts: Uint8Array[] = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value);
+        got += value.length;
+        if (size) setProgress(Math.min(99, Math.round((got / size) * 100)));
+      }
+      setBlob(URL.createObjectURL(new Blob(parts as BlobPart[], { type: "video/mp4" })));
+    } catch {
+      loading.current = false;
+      setFailed(true);
+    } finally {
+      setProgress(null);
+    }
+  };
+
+  /** Ya descargado: el video cambió de origen, así que se retoma lo pedido. */
+  const onLoaded = () => {
+    const v = el.current;
+    const p = pending.current;
+    if (!v || !blob || !p) return;
+    pending.current = null;
+    v.currentTime = p.at;
+    if (p.play) void v.play().catch(() => setPlaying(false));
+  };
+
+  const go = (at: number, play: boolean) => {
+    const to = Math.min(Math.max(at, 0), total);
+    setTime(to);
+    const v = el.current;
+    if (!blob || !v) {
+      pending.current = { at: to, play: play || (pending.current?.play ?? false) };
+      void download();
+      return;
+    }
+    v.currentTime = to;
+    if (play && v.paused) void v.play().catch(() => setPlaying(false));
+  };
+
   const toggle = () => {
     const v = el.current;
-    if (!v) return;
+    if (!blob || !v) {
+      if (pending.current?.play) pending.current.play = false;
+      else go(time, true);
+      return;
+    }
     if (v.paused || v.ended) void v.play().catch(() => setPlaying(false));
     else v.pause();
-  };
-
-  const seek = (to: number) => {
-    const v = el.current;
-    if (!v) return;
-    v.currentTime = Math.min(Math.max(to, 0), length || v.duration || to);
-    setTime(v.currentTime);
-  };
-
-  const goTo = (at: number) => {
-    seek(at);
-    if (el.current?.paused) toggle();
   };
 
   const fullscreen = () => {
@@ -80,145 +137,137 @@ export default function VideoDemo({ video, project, active }: Props) {
 
   const onKey = (e: KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const onSlider = (e.target as HTMLElement).tagName === "INPUT";
-    if (e.key === " " || e.key === "k") {
-      if (e.key === " " && (e.target as HTMLElement).tagName === "BUTTON") return;
-      toggle();
-    } else if (e.key === "m") setMuted((m) => !m);
+    const tag = (e.target as HTMLElement).tagName;
+    if (e.key === "k" || (e.key === " " && tag !== "BUTTON")) toggle();
+    else if (e.key === "m") setMuted((m) => !m);
     else if (e.key === "f") fullscreen();
-    else if (!onSlider && e.key === "ArrowLeft") seek(time - 5);
-    else if (!onSlider && e.key === "ArrowRight") seek(time + 5);
+    else if (tag !== "INPUT" && e.key === "ArrowLeft") go(time - 5, playing);
+    else if (tag !== "INPUT" && e.key === "ArrowRight") go(time + 5, playing);
     else return;
     e.preventDefault();
   };
 
-  const total = length || 1;
   let chapter = -1;
   video.chapters.forEach((c, i) => {
     if (c.at <= time + 0.05) chapter = i;
   });
-  const titleId = `demo-${project.id}`;
+  const started = playing || time > 0 || progress !== null || blob !== null;
 
   return (
-    <section className="demo" aria-labelledby={titleId}>
-      <h4 className="t-punto" id={titleId}>
-        {video.title}
-      </h4>
-      <div className="demo-cuerpo">
-        <div
-          className="demo-pantalla"
-          ref={box}
-          role="group"
-          aria-label={`Video: demo de ${project.name}`}
-          data-pantalla-completa={full || undefined}
-          onKeyDown={onKey}
-        >
-          <div className="demo-cuadro">
-            <video
-              ref={el}
-              src={video.src}
-              poster={video.poster}
-              // Solo los datos del inicio (la duración) y solo al abrir el proyecto: el resto, al reproducir
-              preload={ready && active ? "metadata" : "none"}
-              playsInline
-              controls={!ready}
-              muted={muted}
-              width={1080}
-              height={1920}
-              onClick={toggle}
-              onPlay={() => {
-                setStarted(true);
-                setPlaying(true);
-              }}
-              onPause={() => setPlaying(false)}
-              onEnded={() => setPlaying(false)}
-              onWaiting={() => setWaiting(true)}
-              onPlaying={() => setWaiting(false)}
-              onCanPlay={() => setWaiting(false)}
-              onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-              onLoadedMetadata={(e) => setLength(e.currentTarget.duration)}
-              onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
-            >
-              <a href={video.src}>Descargar la demo de {project.name}</a>
-            </video>
-            {ready && !started && (
-              <button className="demo-inicio" type="button" onClick={toggle}>
-                <span className="demo-orbita" aria-hidden="true">
-                  <span className="demo-triangulo" />
+    <div className="demo">
+      <div
+        className="demo-pantalla"
+        ref={box}
+        role="group"
+        aria-label={`Video: demo de ${name}`}
+        data-pantalla-completa={full || undefined}
+        onKeyDown={onKey}
+      >
+        <div className="demo-cuadro">
+          <video
+            ref={el}
+            src={blob ?? video.src}
+            poster={video.poster}
+            // El original no se toca: lo que se reproduce es la copia descargada
+            preload={blob ? "auto" : "none"}
+            playsInline
+            controls={!ready}
+            muted={muted}
+            width={1080}
+            height={1920}
+            onClick={toggle}
+            onLoadedMetadata={onLoaded}
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            onEnded={() => setPlaying(false)}
+            onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+            onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
+          >
+            <a href={video.src}>Descargar la demo de {name}</a>
+          </video>
+          {ready && !started && (
+            <button className="demo-inicio" type="button" onClick={toggle}>
+              <span className="demo-orbita" aria-hidden="true">
+                <span className="demo-triangulo" />
+              </span>
+              <span className="demo-inicio-texto">
+                <span aria-hidden="true">&gt; </span>reproducir
+                <span className="demo-cursor" aria-hidden="true">
+                  _
                 </span>
-                <span className="demo-inicio-texto">
-                  <span aria-hidden="true">&gt; </span>reproducir
-                  <span className="demo-cursor" aria-hidden="true">
-                    _
-                  </span>
-                </span>
-              </button>
-            )}
-            {waiting && playing && (
-              <p className="demo-cargando" role="status">
-                cargando<span className="demo-cursor" aria-hidden="true">_</span>
-              </p>
-            )}
-          </div>
-          <div className="demo-controles solo-js">
-            <div className="demo-linea" style={{ "--avance": `${(time / total) * 100}%` } as CSSProperties}>
-              {length > 0 && video.chapters.slice(1).map((c) => (
-                <span key={c.at} className="demo-marca" style={{ left: `${(c.at / total) * 100}%` }} aria-hidden="true" />
-              ))}
-              <input
-                type="range"
-                min={0}
-                max={total}
-                step={0.1}
-                value={Math.min(time, total)}
-                aria-label="Posición"
-                aria-valuetext={`${clock(time)} de ${clock(total)}${chapter >= 0 ? `, ${video.chapters[chapter].label}` : ""}`}
-                onChange={(e) => seek(Number(e.currentTarget.value))}
-              />
-            </div>
-            <div className="demo-botones">
-              <button className="tecla" type="button" aria-label={playing ? "Pausar" : "Reproducir"} onClick={toggle}>
-                <span className={playing ? "demo-icono-pausa" : "demo-icono-play"} aria-hidden="true" />
-              </button>
-              <p className="demo-tiempo">
-                <span>{clock(time)}</span> / {length ? clock(length) : "--:--"}
-              </p>
-              <button
-                className="tecla"
-                type="button"
-                aria-label="Silenciar"
-                aria-pressed={muted}
-                onClick={() => setMuted((m) => !m)}
-              >
-                <span className="demo-icono-volumen" data-silencio={muted || undefined} aria-hidden="true" />
-              </button>
-              <button
-                className="tecla"
-                type="button"
-                aria-label={full ? "Salir de pantalla completa" : "Pantalla completa"}
-                onClick={fullscreen}
-              >
-                <span className={full ? "demo-icono-reducir" : "demo-icono-ampliar"} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </div>
-        <div className="demo-lado">
-          <p>{video.description}</p>
-          {video.chapters.length > 0 && (
-            <ol className="demo-capitulos solo-js" aria-label="Partes de la demo">
-              {video.chapters.map((c, i) => (
-                <li key={c.at}>
-                  <button type="button" aria-current={i === chapter ? "step" : undefined} onClick={() => goTo(c.at)}>
-                    <span className="demo-capitulo-hora">{clock(c.at)}</span>
-                    <span>{c.label}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
+              </span>
+            </button>
+          )}
+          {(progress !== null || failed) && (
+            <p className="demo-cargando" role="status">
+              {failed ? (
+                <button type="button" onClick={() => void download()}>
+                  error: reintentar
+                </button>
+              ) : (
+                <>
+                  cargando {String(progress).padStart(2, "0")}%
+                  <span className="demo-barra-carga" style={{ "--carga": `${progress}%` } as CSSProperties} aria-hidden="true" />
+                </>
+              )}
+            </p>
           )}
         </div>
+        <div className="demo-controles solo-js">
+          <div className="demo-linea" style={{ "--avance": `${(time / total) * 100}%` } as CSSProperties}>
+            {video.chapters.slice(1).map((c) => (
+              <span key={c.at} className="demo-marca" style={{ left: `${(c.at / total) * 100}%` }} aria-hidden="true" />
+            ))}
+            <input
+              type="range"
+              min={0}
+              max={total}
+              step={0.1}
+              value={Math.min(time, total)}
+              aria-label="Posición"
+              aria-valuetext={`${clock(time)} de ${clock(total)}${chapter >= 0 ? `, ${video.chapters[chapter].label}` : ""}`}
+              onChange={(e) => go(Number(e.currentTarget.value), playing)}
+            />
+          </div>
+          <div className="demo-botones">
+            <button className="tecla" type="button" aria-label={playing ? "Pausar" : "Reproducir"} onClick={toggle}>
+              <span className={playing ? "demo-icono-pausa" : "demo-icono-play"} aria-hidden="true" />
+            </button>
+            <p className="demo-tiempo">
+              <span>{clock(time)}</span> / {clock(total)}
+            </p>
+            <button
+              className="tecla"
+              type="button"
+              aria-label="Silenciar"
+              aria-pressed={muted}
+              onClick={() => setMuted((m) => !m)}
+            >
+              <span className="demo-icono-volumen" data-silencio={muted || undefined} aria-hidden="true" />
+            </button>
+            <button
+              className="tecla"
+              type="button"
+              aria-label={full ? "Salir de pantalla completa" : "Pantalla completa"}
+              onClick={fullscreen}
+            >
+              <span className={full ? "demo-icono-reducir" : "demo-icono-ampliar"} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
       </div>
-    </section>
+      {video.chapters.length > 0 && (
+        <ol className="demo-capitulos solo-js" aria-label="Partes de la demo">
+          {video.chapters.map((c, i) => (
+            <li key={c.at}>
+              <button type="button" aria-current={i === chapter ? "step" : undefined} onClick={() => go(c.at, true)}>
+                <span className="demo-capitulo-hora">{clock(c.at)}</span>
+                <span>{c.label}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
   );
 }

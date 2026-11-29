@@ -207,6 +207,27 @@
   object-position: top;
 }
 
+/* Apiladas (pantallas chicas): primero el problema y lo que construí, después las capturas y el
+   resto. Sin esto, el contexto quedaba debajo de las capturas. */
+.proyecto {
+  container-type: inline-size;
+}
+@container (max-width: 1015px) {
+  .proyecto-cuerpo {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+  .proyecto-textos {
+    display: contents;
+  }
+  .proyecto-textos > :is(.hito, .sin-js) {
+    order: -1;
+  }
+  .proyecto-textos > * {
+    order: 1;
+  }
+}
+
 /* --- Con JavaScript: una ventana a la vez y una captura sobre otra --- */
 [data-js] .proyecto:not([data-activo]) {
   display: none;

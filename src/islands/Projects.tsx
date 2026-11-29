@@ -44,6 +44,9 @@ const SIZES = "(min-width: 1060px) calc(100vw - 540px), calc(100vw - 76px)";
 /** Su contenido lo escribe el motor, quizá antes de que React llegue: React no lo toca. */
 const OWNED_BY_ENGINE = { suppressHydrationWarning: true, dangerouslySetInnerHTML: { __html: "" } };
 
+/** Pestañas de la ventana: el video primero, si hay, y luego las capturas. */
+const labelsOf = (p: Project) => [...(p.video ? [p.video.label] : []), ...p.screenshots.map((s) => s.label)];
+
 /** Un instante para que se note que el planeta respondió al clic antes de bajar. */
 const TRAVEL_MS = 150;
 
@@ -68,7 +71,8 @@ export default function Projects({ projects }: Props) {
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (e: TouchEvent) => {
     const t = e.touches[0];
-    swipe.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+    const onControls = (e.target as HTMLElement).closest(".demo-controles, .demo-capitulos");
+    swipe.current = e.touches.length === 1 && !onControls ? { x: t.clientX, y: t.clientY } : null;
   };
   const onTouchEnd = (e: TouchEvent, project: Project) => {
     const from = swipe.current;
@@ -77,7 +81,7 @@ export default function Projects({ projects }: Props) {
     const t = e.changedTouches[0];
     const dx = t.clientX - from.x;
     if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(t.clientY - from.y) * 1.5) return;
-    const count = project.screenshots.length;
+    const count = labelsOf(project).length;
     show(project.id, ((shots[project.id] ?? 0) + (dx < 0 ? 1 : -1) + count) % count);
   };
 
@@ -167,7 +171,11 @@ export default function Projects({ projects }: Props) {
 
       <div className="proyectos-lista" id="panel-proyecto" ref={panel}>
         {projects.map((project) => {
-          const shot = shots[project.id] ?? 0;
+          // Con video, es la primera vista y la que se ve al llegar; las capturas van después
+          const offset = project.video ? 1 : 0;
+          const view = shots[project.id] ?? 0;
+          const shot = view - offset;
+          const labels = labelsOf(project);
           return (
             <article
               className="proyecto"
@@ -196,6 +204,16 @@ export default function Projects({ projects }: Props) {
                     onTouchStart={onTouchStart}
                     onTouchEnd={(e) => onTouchEnd(e, project)}
                   >
+                    {project.video && (
+                      <figure className="captura captura-video" data-activa={view === 0 || undefined}>
+                        <VideoDemo
+                          video={project.video}
+                          name={project.name}
+                          active={project.id === selected && view === 0}
+                        />
+                        <figcaption>{project.video.label}</figcaption>
+                      </figure>
+                    )}
                     {project.screenshots.map((s, i) => (
                       <figure className="captura" key={s.label} data-activa={i === shot || undefined}>
                         <img
@@ -225,25 +243,33 @@ export default function Projects({ projects }: Props) {
                     <span className="mira" aria-hidden="true" {...OWNED_BY_ENGINE} />
                   </div>
                   <div className="capturas-botones solo-js" role="group" aria-label={`Capturas de ${project.name}`}>
-                    {project.screenshots.map((s, i) => (
+                    {labels.map((label, i) => (
                       <button
-                        key={s.label}
+                        key={label}
                         className="tecla"
                         type="button"
-                        aria-pressed={i === shot}
+                        aria-pressed={i === view}
+                        data-video={(offset && i === 0) || undefined}
                         onClick={() => show(project.id, i)}
                       >
-                        {s.label}
+                        {offset > 0 && i === 0 && <span className="tecla-play" aria-hidden="true" />}
+                        {label}
                       </button>
                     ))}
                   </div>
                   <ShotNav
                     className="solo-js"
-                    labels={project.screenshots.map((s) => s.label)}
-                    index={shot}
+                    labels={labels}
+                    index={view}
                     onChange={(i) => show(project.id, i)}
                     name={project.name}
                   />
+                  {project.video && (
+                    <p className="nota-captura" data-activa={view === 0 || undefined}>
+                      <span className="sin-js">{project.video.label}: </span>
+                      {project.video.description}
+                    </p>
+                  )}
                   {project.screenshots.map(
                     (s, i) =>
                       s.description && (
@@ -298,12 +324,7 @@ export default function Projects({ projects }: Props) {
                     </div>
                   )}
                   <ProjectFigure id={project.id} />
-                </div>
-                {/* A lo ancho, bajo las dos columnas: así no estira la de las capturas */}
-                {project.video && (
-                  <VideoDemo video={project.video} project={project} active={project.id === selected} />
-                )}
-              </div>
+                </div>              </div>
             </article>
           );
         })}
@@ -312,9 +333,9 @@ export default function Projects({ projects }: Props) {
       {zoomed && zoomedProject && (
         <Lightbox
           project={zoomedProject}
-          index={shots[zoomedProject.id] ?? 0}
+          index={Math.max(0, (shots[zoomedProject.id] ?? 0) - (zoomedProject.video ? 1 : 0))}
           preview={zoomed.preview}
-          onChange={(i) => show(zoomedProject.id, i)}
+          onChange={(i) => show(zoomedProject.id, i + (zoomedProject.video ? 1 : 0))}
           onClose={closeZoom}
         />
       )}

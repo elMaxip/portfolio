@@ -136,8 +136,11 @@ const proProjects = defineCollection({
         .object({
           src: z.string().startsWith("/"),
           poster: image(),
-          title: z.string(),
+          // Nombre de la pestaña, junto a las de las capturas.
+          label: z.string(),
           description: z.string(),
+          // Segundos: la línea de tiempo se dibuja antes de descargar el video.
+          duration: z.number().positive(),
           // Segundo en que empieza cada parte; se marcan en la línea de tiempo.
           chapters: z.array(z.object({ at: z.number().min(0), label: z.string() })).default([]),
         })

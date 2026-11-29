@@ -1,32 +1,29 @@
-/* Demo en video (VideoDemo.tsx): una ventana de terminal con controles propios */
+/* Demo en video (VideoDemo.tsx): la primera vista del visor de capturas, con controles propios */
+.captura-video {
+  /* Mientras no se ve, no estira el visor (en celular es más alta que las capturas) */
+  align-self: stretch;
+}
+[data-js] .captura-video:not([data-activa]) {
+  position: absolute;
+  inset: 0;
+}
 .demo {
-  flex: 1 1 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-  padding-top: 28px;
-  border-top: 2px dashed var(--borde-tenue);
-}
-.demo h4 {
-  margin: 0;
-  color: var(--acento);
-  font-weight: 700;
-}
-.demo-cuerpo {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 24px 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 24px clamp(32px, 5vw, 72px);
+  height: 100%;
+  box-sizing: border-box;
+  padding: clamp(16px, 2.4vw, 28px);
 }
 
 /* --- Pantalla --- */
 .demo-pantalla {
-  /* Por encima de las líneas de pantalla */
   position: relative;
-  z-index: 201;
-  flex: 0 1 320px;
-  min-width: 0;
+  flex: 0 0 auto;
+  /* Mismo alto que las capturas de celular, contando los controles */
+  width: calc((clamp(380px, 46vw, 620px) - 130px) * 9 / 16);
   max-width: 100%;
   border: 1px solid var(--borde-fuerte);
   background: var(--fondo);
@@ -151,8 +148,12 @@
   position: absolute;
   left: 50%;
   top: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 15ch;
   margin: 0;
-  padding: 4px 12px;
+  padding: 6px 12px 8px;
   transform: translate(-50%, -50%);
   background: var(--fondo);
   border: 1px solid var(--borde);
@@ -329,26 +330,13 @@
   transform: scale(0.7);
 }
 
-/* --- Lado: texto y partes --- */
-.demo-lado {
-  flex: 1 1 240px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  min-width: 0;
-}
-.demo-lado p {
-  max-width: 44ch;
-  margin: 0;
-  color: var(--secundario-claro);
-  font-size: 1.0625rem;
-  line-height: 1.55;
-  text-wrap: pretty;
-}
+/* --- Partes --- */
 .demo-capitulos {
   position: relative;
   display: flex;
   flex-direction: column;
+  flex: 0 1 260px;
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -448,4 +436,57 @@
 [data-paused] .demo-orbita::before,
 [data-paused] .demo-orbita::after {
   animation-play-state: paused;
+}
+
+.demo-barra-carga {
+  height: 4px;
+  background:
+    linear-gradient(var(--acento), var(--acento)) 0 0 / var(--carga) 100% no-repeat,
+    repeating-linear-gradient(90deg, var(--borde) 0 2px, transparent 2px 5px);
+}
+.demo-cargando button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* Pestaña del video: con un triángulo, para que se note que no es otra captura */
+.tecla[data-video] {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border-color: var(--acento);
+}
+.tecla-play {
+  width: 9px;
+  height: 11px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+/* Celular: el video a lo ancho y las partes en dos columnas, debajo */
+@media (max-width: 759px) {
+  .demo {
+    padding: 12px;
+  }
+  .demo-pantalla {
+    width: min(100%, 300px);
+  }
+  .demo-capitulos {
+    flex: 1 1 100%;
+  }
+  .demo-capitulos button {
+    min-height: 40px;
+  }
+}
+
+/* Sin JavaScript: el video con los controles del navegador, del alto de una captura */
+html:not([data-js]) .captura-video {
+  grid-column: 1 / -1;
 }

@@ -30,7 +30,7 @@ interface Source {
     device?: "desktop" | "phone";
     screenshotBackground: string;
     screenshots: { label: string; alt: string; image: ImageMetadata; description?: string }[];
-    video?: { src: string; poster: ImageMetadata; title: string; description: string; chapters: { at: number; label: string }[] };
+    video?: { src: string; poster: ImageMetadata; label: string; description: string; duration: number; chapters: { at: number; label: string }[] };
   };
 }
 const entries: Source[] = collection === "proProjects" ? await getProProjects() : await getProjects();
