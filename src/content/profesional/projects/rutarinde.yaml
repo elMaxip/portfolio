@@ -3,7 +3,6 @@ name: RutaRinde
 summary: El $/km real de cada viaje
 problem: Mi hermano maneja con Uber, Didi y Cabify y no alcanzaba a calcular si un viaje le convenía.
 solution: Una app Android que lee la oferta con OCR, muestra el $/km real en una ventana flotante, en las tres apps a la vez, y puede dejar que un viaje malo expire solo.
-note: En desarrollo, versión 0.7. Tiene dos interfaces, la nueva y la clásica, y se elige desde Ajustes.
 technologies: [Kotlin, Jetpack Compose, ML Kit, MediaProjection, VpnService, Room, Coroutines]
 # También cuentan en el Stack
 alsoUses: [Git, Figma]
