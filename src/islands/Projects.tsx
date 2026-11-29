@@ -2,6 +2,7 @@ import { type MouseEvent, type TouchEvent, useEffect, useRef, useState } from "r
 import Lightbox from "./Lightbox";
 import ProjectFigure from "./ProjectFigure";
 import ShotNav from "./ShotNav";
+import VideoDemo, { type Video } from "./VideoDemo";
 
 export interface Screenshot {
   label: string;
@@ -30,6 +31,8 @@ export interface Project {
   phone?: boolean;
   background: string;
   screenshots: Screenshot[];
+  /** Demo grabada (portafolio profesional). */
+  video?: Video;
 }
 
 interface Props {
@@ -296,6 +299,10 @@ export default function Projects({ projects }: Props) {
                   )}
                   <ProjectFigure id={project.id} />
                 </div>
+                {/* A lo ancho, bajo las dos columnas: así no estira la de las capturas */}
+                {project.video && (
+                  <VideoDemo video={project.video} project={project} active={project.id === selected} />
+                )}
               </div>
             </article>
           );

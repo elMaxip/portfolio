@@ -2,27 +2,41 @@ order: 4
 name: RutaRinde
 summary: El $/km real de cada viaje
 problem: Mi hermano maneja con Uber, Didi y Cabify y no alcanzaba a calcular si un viaje le convenía.
-solution: Una app Android que lee la oferta con OCR y muestra el $/km real en una ventana flotante, en las tres apps a la vez.
-note: En desarrollo, versión 0.7.
-technologies: [Kotlin, Jetpack Compose, ML Kit, MediaProjection, Room, Coroutines]
+solution: Una app Android que lee la oferta con OCR, muestra el $/km real en una ventana flotante, en las tres apps a la vez, y puede dejar que un viaje malo expire solo.
+note: En desarrollo, versión 0.7. Tiene dos interfaces, la nueva y la clásica, y se elige desde Ajustes.
+technologies: [Kotlin, Jetpack Compose, ML Kit, MediaProjection, VpnService, Room, Coroutines]
 # También cuentan en el Stack
 alsoUses: [Git, Figma]
 device: phone
 screenshotBackground: "#101419"
 screenshots:
   - label: Monitoreo
-    alt: Ventanas flotantes de RutaRinde sobre la app de transporte, con el $/km del viaje, la tarifa, la distancia y la duración
-    image: ../../../assets/projects/rutarinde/aplicaciones-activas.jpg
-    description: "La ventana muestra el $/km neto, que incluye los kilómetros para ir a buscar al pasajero. Un problema poco obvio: la captura incluía las propias ventanas de RutaRinde y sus números se leían como datos del viaje. Lo resolví tapando esas zonas antes del OCR."
+    alt: Oferta de viaje ficticia con la ventana flotante de RutaRinde en verde, que marca $560/km sobre una tarifa de $5.150 y 9,2 km en total
+    image: ../../../assets/projects/rutarinde/monitoreo.jpg
+    description: "La ventana muestra el $/km neto, que incluye los kilómetros para ir a buscar al pasajero, y se pinta verde, amarilla o roja según los umbrales. Un problema poco obvio: la captura incluía las propias ventanas de RutaRinde y sus números se leían como datos del viaje. Lo resolví tapando esas zonas antes del OCR y antes de comparar la imagen: el OCR solo corre cuando cambia algún píxel del área de escaneo."
   - label: Área de escaneo
-    alt: Rectángulo que marca la zona de la pantalla donde aparece la oferta del viaje
-    image: ../../../assets/projects/rutarinde/seleccion-de-area.jpg
-    description: "Solo el recorte elegido pasa por ML Kit, que corre en el teléfono sin enviar nada a un servidor. Como el OCR confunde letras con números (l→1, O→0), los parsers toleran esas confusiones y validan el resultado: si un viaje implica ir a más de 140 km/h, se perdió el separador decimal."
-  - label: Aplicaciones
-    alt: Lista para elegir qué aplicaciones de transporte se monitorean y el modo de ventana
-    image: ../../../assets/projects/rutarinde/aplicaciones.jpg
-    description: Se eligen las apps a monitorear y si hay una ventana por app o una sola que cambia según la app en primer plano. Uber, Didi y Cabify muestran la oferta con formatos distintos, así que cada una tiene su propio extractor con pruebas unitarias.
-  - label: Preferencias
-    alt: Ajustes generales de RutaRinde con la frecuencia de escaneo y los umbrales de $/km
-    image: ../../../assets/projects/rutarinde/config-general.jpg
-    description: Cada cuántos segundos se escanea la pantalla y los umbrales que deciden el color de la ventana. Escanear más seguido gasta más batería; para compensarlo, cada imagen se compara por hash con la anterior y, si no cambió, no pasa por el OCR.
+    alt: Rectángulo azul sobre la tarjeta de la oferta, que marca la zona de la pantalla que se lee, con la ayuda de gestos arriba
+    image: ../../../assets/projects/rutarinde/area-de-escaneo.jpg
+    description: "Solo el recorte elegido pasa por ML Kit, que corre en el teléfono sin enviar nada a un servidor. El área se arrastra, cambia de tamaño con dos dedos y se guarda con un toque. Como el OCR confunde letras con números (l→1, O→0), los parsers toleran esas confusiones y validan el resultado: si un viaje implica ir a más de 140 km/h, se perdió el separador decimal."
+  - label: Bloqueo automático
+    alt: Ventana flotante en rojo con $257/km y la cuenta regresiva del bloqueo automático sobre una oferta de $2.900
+    image: ../../../assets/projects/rutarinde/bloqueo.jpg
+    description: "Ante un viaje malo, RutaRinde puede cortar por unos segundos la conexión de esa app para que la oferta expire sola. Sin root no se le puede quitar internet a una sola app, así que levanto una VPN local que solo captura esa app y no reenvía nada. Mientras espera para cortar escanea en cada ciclo, aunque la pantalla no cambie, para cancelar si la oferta ya se fue."
+  - label: Control de Km
+    alt: Planilla de Control de Km con 668 km consumidos en 4 jornadas, la autonomía al inicio y al final de cada una y una carga de combustible
+    image: ../../../assets/projects/rutarinde/control-de-km.jpg
+    description: "Registro de la autonomía del auto al empezar y terminar cada jornada, agrupado en proyectos. Es lo único que usa Room. Los kilómetros, la duración y los totales no se guardan: se recalculan por tramos separados en cada carga, y una jornada nocturna que cruza la medianoche queda bien ordenada."
+video:
+  src: /videos/rutarinde-demo.mp4
+  poster: ../../../assets/projects/rutarinde/demo-poster.jpg
+  title: Demo en video
+  description: Recorrido completo con voz, grabado en el emulador. Una app de prueba muestra ofertas inventadas y RutaRinde las lee igual que en la calle.
+  chapters:
+    - { at: 0, label: Inicio }
+    - { at: 12.2, label: Umbrales }
+    - { at: 20, label: Área de escaneo }
+    - { at: 29.3, label: Ofertas en vivo }
+    - { at: 47.3, label: Detalle del viaje }
+    - { at: 56.5, label: Bloqueo automático }
+    - { at: 65.8, label: Control de Km }
+    - { at: 72.9, label: Dos interfaces }

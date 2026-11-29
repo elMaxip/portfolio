@@ -131,6 +131,17 @@ const proProjects = defineCollection({
         .array(z.object({ label: z.string(), alt: z.string(), image: image(), description: z.string() }))
         .min(3)
         .max(4),
+      // Demo grabada. src va en public/: el video no pasa por el optimizador de imágenes.
+      video: z
+        .object({
+          src: z.string().startsWith("/"),
+          poster: image(),
+          title: z.string(),
+          description: z.string(),
+          // Segundo en que empieza cada parte; se marcan en la línea de tiempo.
+          chapters: z.array(z.object({ at: z.number().min(0), label: z.string() })).default([]),
+        })
+        .optional(),
     }),
 });
 

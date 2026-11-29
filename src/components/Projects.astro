@@ -5,6 +5,7 @@ import ProjectsIsland, { type Project } from "../islands/Projects";
 import { getProProjects, getProjects, getSite } from "../lib/content";
 import SectionTitle from "./SectionTitle.astro";
 import "../styles/projects.css";
+import "../styles/video.css";
 
 interface Props {
   /** "projects": página para clientes (por defecto). "proProjects": portafolio profesional. */
@@ -29,6 +30,7 @@ interface Source {
     device?: "desktop" | "phone";
     screenshotBackground: string;
     screenshots: { label: string; alt: string; image: ImageMetadata; description?: string }[];
+    video?: { src: string; poster: ImageMetadata; title: string; description: string; chapters: { at: number; label: string }[] };
   };
 }
 const entries: Source[] = collection === "proProjects" ? await getProProjects() : await getProjects();
@@ -45,6 +47,10 @@ const projects: Project[] = await Promise.all(
     technologies: data.technologies,
     phone: data.device === "phone",
     background: data.screenshotBackground,
+    video: data.video && {
+      ...data.video,
+      poster: (await getImage({ src: data.video.poster, width: 720, quality: 80 })).src,
+    },
     screenshots: await Promise.all(
       data.screenshots.map(async ({ label, alt, image, description }) => {
         const img = await getImage({ src: image, width: 1280, widths: [480, 768, 1024, 1280, 1600, image.width], quality: 82 });
