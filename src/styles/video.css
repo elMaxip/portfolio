@@ -165,6 +165,10 @@
 
 /* --- Controles --- */
 .demo-controles {
+  /* Siempre sobre el video, también en pantalla completa */
+  position: relative;
+  z-index: 1;
+  background: var(--fondo);
   display: flex;
   flex-direction: column;
   gap: 4px;
