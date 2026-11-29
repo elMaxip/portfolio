@@ -412,13 +412,15 @@
 .demo-pantalla[data-pantalla-completa] .demo-cuadro {
   flex: 1;
   min-height: 0;
-  display: grid;
-  place-items: center;
 }
+/* Ocupa todo el cuadro y el video se ajusta adentro: con alto automático se salía de la pantalla */
 .demo-pantalla[data-pantalla-completa] video {
-  width: auto;
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  max-width: 100%;
+  aspect-ratio: auto;
+  object-fit: contain;
 }
 .demo-pantalla[data-pantalla-completa] .demo-controles {
   width: min(100%, 720px);
