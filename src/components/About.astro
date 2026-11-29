@@ -18,9 +18,7 @@ const { about = (await getSite()).about } = Astro.props;
       <path d="M1.5 -.06V.06M2.3 -.06V.06M-1.5 -.06V.06M-2.3 -.06V.06"></path>
       {[-2.1, -1.45, 1.45, 2.1].map((b) => <path class="rayo-fijo" data-b={b} />)}
       <path class="rayo" data-rayo></path>
-    </svg>
-    <span class="lectura solo-js" data-lectura></span>
-  </div>
+    </svg>  </div>
   <div class="textos">
     <SectionTitle id="titulo-sobre-mi" text={about.title} size="t-sub" />
     <p class="destacado t-grande">{about.highlights.map((h) => <><span class="luz">{h}</span>{" "}</>)}</p>

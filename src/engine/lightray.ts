@@ -51,8 +51,7 @@ export function startLightRay(engine: Engine): void {
   const svg = document.querySelector<SVGSVGElement>("[data-luz]");
   const box = svg?.parentElement;
   const ray = svg?.querySelector<SVGPathElement>("[data-rayo]");
-  const read = box?.querySelector<HTMLElement>("[data-lectura]");
-  if (!svg || !box || !ray || !read) return;
+  if (!svg || !box || !ray) return;
 
   let R = 0;
   let reach = 3;
@@ -69,10 +68,7 @@ export function startLightRay(engine: Engine): void {
     }
   }
   function draw(): void {
-    const { path, bend, caught } = trace(b, reach);
-    ray!.setAttribute("d", path);
-    const impact = `b ${(Math.abs(b) / RS).toFixed(1).replace(".", ",")} rₛ`;
-    read!.textContent = caught ? `${impact} · la luz no escapa` : `${impact} · δ ${Math.round(bend)}°`;
+    ray!.setAttribute("d", trace(b, reach).path);
   }
 
   let size = "";
@@ -87,15 +83,11 @@ export function startLightRay(engine: Engine): void {
     draw();
   });
 
-  /** La lectura se ve solo mientras alguien mueve el rayo. */
-  const show = (value: boolean) => read.toggleAttribute("data-visible", value);
-
   let off = 0;
   follow(box, {
     move(x) {
       if (!R) return;
       clearTimeout(off);
-      show(true);
       const q = box.getBoundingClientRect();
       wanted = (x - q.left - q.width / 2) / R;
       // En pausa el motor no dibuja: se responde de inmediato
@@ -106,7 +98,6 @@ export function startLightRay(engine: Engine): void {
     },
     end(touch) {
       clearTimeout(off);
-      show(false);
       off = window.setTimeout(() => (wanted = null), touch ? 1200 : 0);
     },
   });
