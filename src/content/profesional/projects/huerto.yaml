@@ -8,6 +8,8 @@ technologies: [Web Components, React, TypeScript, Module Federation, TanStack Qu
 # NestJS corre en Node: en el Stack, Node también aparece usado aquí
 alsoUses: [Node, HTML, CSS, Git]
 links:
+  - label: Probar la demo
+    href: https://huertohogar.pages.dev/
   - label: Ver el código
     href: https://github.com/elMaxip/huerto-hogar-react-mfe
 screenshotBackground: "#f4f4f4"
