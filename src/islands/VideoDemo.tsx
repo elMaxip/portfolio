@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export interface Video {
   src: string;
@@ -64,6 +64,33 @@ export default function VideoDemo({ video, name, active }: Props) {
   }, []);
 
   useEffect(() => () => void (blob && URL.revokeObjectURL(blob)), [blob]);
+
+  // Con escalas como 125 % la pantalla caía en medio píxel físico y su borde derecho se veía
+  // transparente: se ajustan el ancho y la posición para que cada borde caiga en un píxel entero
+  useLayoutEffect(() => {
+    const el = box.current;
+    const parent = el?.parentElement;
+    if (!el || !parent) return;
+    const snap = () => {
+      el.style.width = el.style.left = "";
+      const dpr = devicePixelRatio;
+      const { width } = el.getBoundingClientRect();
+      if (!width || document.fullscreenElement === el) return;
+      // La orilla izquierda en un píxel entero y la derecha a medio píxel: justo en el entero, Chrome
+      // a veces reparte el borde entre dos píxeles. El ancho va sin los 2px del borde
+      el.style.width = `${(Math.round(width * dpr) - 0.5) / dpr - 2}px`;
+      const { left } = el.getBoundingClientRect();
+      el.style.left = `${Math.round(left * dpr) / dpr - left}px`;
+    };
+    snap();
+    const watch = new ResizeObserver(snap);
+    watch.observe(parent);
+    addEventListener("resize", snap);
+    return () => {
+      watch.disconnect();
+      removeEventListener("resize", snap);
+    };
+  }, []);
 
   const download = async () => {
     if (loading.current) return;
