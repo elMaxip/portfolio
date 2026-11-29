@@ -44,6 +44,8 @@ export default function VideoDemo({ video, name, active, autoplay = false }: Pro
   const [muted, setMuted] = useState(false);
   const [time, setTime] = useState(0);
   const [full, setFull] = useState(false);
+  /** El enlace directo quiso reproducir y el navegador no dejó sin un clic. */
+  const [blocked, setBlocked] = useState(false);
   /** Adónde ir y si reproducir, apenas esté descargado. */
   const pending = useRef<{ at: number; play: boolean } | null>(null);
   const loading = useRef(false);
@@ -141,14 +143,14 @@ export default function VideoDemo({ video, name, active, autoplay = false }: Pro
     if (p.play) void start(v);
   };
 
-  /** Sin un clic previo, el navegador no deja reproducir con sonido: el enlace directo sigue sin sonido. */
+  /**
+   * Sin un clic previo, el navegador casi nunca deja reproducir con sonido. La demo es narrada, así que
+   * el enlace directo no sigue en silencio: espera con el botón de reproducir a la vista.
+   */
   const start = (v: HTMLVideoElement) =>
-    v.play().catch((e: unknown) => {
-      if (!auto.current || (e as Error).name !== "NotAllowedError") return setPlaying(false);
-      auto.current = false;
-      v.muted = true;
-      setMuted(true);
-      return v.play().catch(() => setPlaying(false));
+    v.play().catch(() => {
+      setPlaying(false);
+      if (auto.current) setBlocked(true);
     });
 
   const go = (at: number, play: boolean) => {
@@ -230,7 +232,11 @@ export default function VideoDemo({ video, name, active, autoplay = false }: Pro
             height={1920}
             onClick={toggle}
             onLoadedMetadata={onLoaded}
-            onPlay={() => setPlaying(true)}
+            onPlay={() => {
+              setPlaying(true);
+              setBlocked(false);
+              auto.current = false;
+            }}
             onPause={() => setPlaying(false)}
             onEnded={() => setPlaying(false)}
             onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
@@ -238,7 +244,7 @@ export default function VideoDemo({ video, name, active, autoplay = false }: Pro
           >
             <a href={video.src}>Descargar la demo de {name}</a>
           </video>
-          {ready && !started && (
+          {ready && (!started || blocked) && (
             <button className="demo-inicio" type="button" onClick={toggle}>
               <span className="demo-orbita" aria-hidden="true">
                 <span className="demo-triangulo" />
