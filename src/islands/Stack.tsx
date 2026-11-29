@@ -21,7 +21,10 @@ interface Props {
 /** Color de cada proyecto: el nombre de su planeta elegido (colors.css). */
 const colorOf = (id: string) => ({ "--color": `var(--planeta-${id}, var(--acento))` }) as CSSProperties;
 
-/** Elige el planeta en la órbita de Proyectos (Projects.tsx y engine/orbit.ts escuchan su clic). */
+/**
+ * Elige el planeta en la órbita de Proyectos (Projects.tsx y engine/orbit.ts escuchan su clic). El clic
+ * es de programa (detail 0), así que la órbita no baja sola: el enlace lleva directo a la ventana.
+ */
 function pickProject(id: string): void {
   document.querySelector<HTMLButtonElement>(`[data-planeta="${id}"]`)?.click();
 }
@@ -117,7 +120,7 @@ export default function Stack({ folders, projects, uses, notes, elsewhere }: Pro
                           {here.includes(p.id) ? (
                             <a
                               className="celda-uso"
-                              href="#proyectos"
+                              href="#panel-proyecto"
                               aria-label={`Sí: ver ${p.name}`}
                               onClick={() => pickProject(p.id)}
                             >
