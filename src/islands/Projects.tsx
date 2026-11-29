@@ -61,6 +61,8 @@ export default function Projects({ projects }: Props) {
   const [selected, setSelected] = useState(projects[0].id);
   const [shots, setShots] = useState<Record<string, number>>({});
   const [notice, setNotice] = useState("");
+  /** Proyecto cuya demo se abrió con un enlace directo (#demo-<proyecto>, p. ej. desde el CV). */
+  const [linked, setLinked] = useState<string | null>(null);
 
   /** Captura ampliada. `preview` es la imagen ya cargada. */
   const [zoomed, setZoomed] = useState<{ id: string; preview: string } | null>(null);
@@ -123,6 +125,25 @@ export default function Projects({ projects }: Props) {
       for (const m of moves) removeEventListener(m, stop);
     };
   };
+
+  // Enlace directo a una demo: elige el proyecto, muestra el video, baja hasta él y lo reproduce
+  useEffect(() => {
+    const id = /^#demo-(.+)$/.exec(location.hash)?.[1];
+    const project = projects.find((p) => p.id === id && p.video);
+    if (!project) return;
+    setSelected(project.id);
+    setNotice(`Mostrando la demo de ${project.name}`);
+    show(project.id, 0);
+    setLinked(project.id);
+  }, []);
+
+  // Ya con el proyecto a la vista: el video al centro de la pantalla
+  useEffect(() => {
+    if (!linked) return;
+    panel.current
+      ?.querySelector(`[data-proyecto="${linked}"] .demo-pantalla`)
+      ?.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [linked]);
 
   const choose = (project: Project, e: MouseEvent) => {
     setSelected(project.id);
@@ -210,6 +231,7 @@ export default function Projects({ projects }: Props) {
                           video={project.video}
                           name={project.name}
                           active={project.id === selected && view === 0}
+                          autoplay={project.id === linked}
                         />
                         <figcaption>{project.video.label}</figcaption>
                       </figure>

@@ -15,6 +15,8 @@ interface Props {
   name: string;
   /** El video está a la vista: si deja de estarlo, se pausa. */
   active: boolean;
+  /** Se llegó con un enlace directo a la demo (#demo-<proyecto>): se reproduce sola. */
+  autoplay?: boolean;
 }
 
 /** 83.4 → "01:23" */
@@ -31,7 +33,7 @@ const clock = (s: number) => {
  * navegador no puede saltar a una parte que aún no bajó (vuelve al segundo 0). Por eso, al darle
  * play, el video se descarga completo (son pocos MB) y se reproduce desde memoria.
  */
-export default function VideoDemo({ video, name, active }: Props) {
+export default function VideoDemo({ video, name, active, autoplay = false }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
@@ -45,6 +47,8 @@ export default function VideoDemo({ video, name, active }: Props) {
   /** Adónde ir y si reproducir, apenas esté descargado. */
   const pending = useRef<{ at: number; play: boolean } | null>(null);
   const loading = useRef(false);
+  /** La reproducción la pidió el enlace directo, no la persona. */
+  const auto = useRef(false);
   const total = video.duration;
 
   // Con JavaScript se cambian los controles del navegador por los propios
@@ -56,6 +60,13 @@ export default function VideoDemo({ video, name, active }: Props) {
       if (pending.current) pending.current.play = false;
     }
   }, [active]);
+
+  useEffect(() => {
+    if (!autoplay || !active) return;
+    auto.current = true;
+    go(0, true);
+    // Solo al llegar con el enlace: go no cambia lo que importa aquí
+  }, [autoplay, active]);
 
   useEffect(() => {
     const onChange = () => setFull(document.fullscreenElement === box.current);
@@ -127,8 +138,18 @@ export default function VideoDemo({ video, name, active }: Props) {
     if (!v || !blob || !p) return;
     pending.current = null;
     v.currentTime = p.at;
-    if (p.play) void v.play().catch(() => setPlaying(false));
+    if (p.play) void start(v);
   };
+
+  /** Sin un clic previo, el navegador no deja reproducir con sonido: el enlace directo sigue sin sonido. */
+  const start = (v: HTMLVideoElement) =>
+    v.play().catch((e: unknown) => {
+      if (!auto.current || (e as Error).name !== "NotAllowedError") return setPlaying(false);
+      auto.current = false;
+      v.muted = true;
+      setMuted(true);
+      return v.play().catch(() => setPlaying(false));
+    });
 
   const go = (at: number, play: boolean) => {
     const to = Math.min(Math.max(at, 0), total);

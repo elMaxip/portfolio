@@ -70,6 +70,12 @@ const projects: Project[] = await Promise.all(
   <ProjectsIsland projects={projects} client:visible={{ rootMargin: "800px" }} />
 </section>
 
+<script>
+  // Enlace directo a una demo (#demo-<proyecto>, como el del CV): baja a Proyectos para que la isla
+  // cargue; Projects.tsx elige el proyecto y reproduce el video
+  if (location.hash.startsWith("#demo-")) document.getElementById("proyectos")?.scrollIntoView({ behavior: "instant" });
+</script>
+
 <style>
   section {
     position: relative;
