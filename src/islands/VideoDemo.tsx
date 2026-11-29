@@ -162,6 +162,11 @@ export default function VideoDemo({ video, name, active }: Props) {
     else v?.webkitEnterFullscreen?.();
   };
 
+  /** Doble clic sobre el video: entra o sale de pantalla completa (solo con mouse; en celular, el botón). */
+  const onDoubleClick = () => {
+    if (matchMedia("(pointer: fine)").matches) fullscreen();
+  };
+
   const onKey = (e: KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const tag = (e.target as HTMLElement).tagName;
@@ -190,7 +195,7 @@ export default function VideoDemo({ video, name, active }: Props) {
         data-pantalla-completa={full || undefined}
         onKeyDown={onKey}
       >
-        <div className="demo-cuadro">
+        <div className="demo-cuadro" onDoubleClick={onDoubleClick}>
           <video
             ref={el}
             src={blob ?? video.src}
