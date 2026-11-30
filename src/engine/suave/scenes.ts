@@ -2,7 +2,7 @@ import { aimOf, CORNERS } from "../orbit";
 import { drawColony, prepareColony } from "../colony";
 import { lazy, makeStars, noise, norm, points, rng } from "../math";
 import { rockPoints } from "../rock";
-import { AMBER, BLUE, FAST, GREEN, ICE, MOON, SLOW, type Env, type Painter, type SceneKey, type Style, type View } from "../types";
+import { AMBER, BLUE, FAST, GREEN, ICE, LIGHT, MOON, SLOW, type Env, type Painter, type SceneKey, type Style, type View } from "../types";
 import { forgetSheets, GLYPHS, level, SoftCanvas } from "./SoftCanvas";
 import { globe, hoops } from "./shapes";
 
@@ -70,7 +70,7 @@ export function createSoft(env: Env): Style {
   };
 
   // Proyectos: Lumina es un sol, Huerto Hogar tiene continentes, MiHorario, bandas y anillo,
-  // y RutaRinde es una luna con cráteres y un satélite que la recorre
+  // RutaRinde es una luna con cráteres y un satélite que la recorre, y Vigilante, un radar
   const pitch = phone ? 0.085 : 0.034;
   const sunPts = lazy(() => globe(3, "sun", pitch, pitch * 1.06));
   const landPts = lazy(() => globe(21, "land", pitch * 0.8, pitch * 0.84));
@@ -78,6 +78,8 @@ export function createSoft(env: Env): Style {
   const bandRing = lazy(() => hoops(1.35, 1.95, phone ? 0.09 : 0.035, phone ? 0.09 : 0.036, 0.6, 17));
   const corona = lazy(() => points(phone ? 500 : 1700, 0, 1, 31));
   const routePts = lazy(() => globe(43, "craters", pitch * 0.9, pitch * 0.95));
+  const watchPts = lazy(() => globe(57, "craters", pitch * 0.9, pitch * 0.95));
+  const radar = lazy(() => points(phone ? 600 : 1500, 1.3, 2.05, 77));
   const DOT = GLYPHS.indexOf("·");
   const DASH = GLYPHS.indexOf("-");
   const PLUS = GLYPHS.indexOf("+");
@@ -85,7 +87,7 @@ export function createSoft(env: Env): Style {
   const sistema: Scene = {
     fs: (w) => (w < 700 ? 5 : 6),
     step: FAST,
-    prepare: [sunPts, landPts, bandPts, bandRing, corona, routePts],
+    prepare: [sunPts, landPts, bandPts, bandRing, corona, routePts, watchPts, radar],
     draw(c, { t }) {
       const { orbit } = env;
       const layout = orbit.layout();
@@ -142,6 +144,33 @@ export function createSoft(env: Env): Style {
           trail(false);
           c.ball({ pts: routePts(), pal: MOON, cx: x, cy: y, R, rot: t * 0.12, tilt: 0.15, light: SIDE_LIGHT, thin });
           trail(true);
+        } else if (id === "vigilante") {
+          const R = B * 0.26;
+          // Un radar: el barrido da la vuelta al disco y deja encendido lo que acaba de pasar.
+          // Los pocos puntos que brillan más son lo que encontró; se apagan hasta la próxima vuelta
+          const pts = radar();
+          const n = Math.floor((pts.length / 3) * thin);
+          const sweep = t * 1.15;
+          const cl = Math.cos(0.22);
+          const sl = Math.sin(0.22);
+          const disk = (front: boolean) => {
+            for (let i = 0; i < n; i++) {
+              const a = pts[i * 3];
+              const z = Math.sin(a);
+              if (z > 0 !== front) continue;
+              const q = pts[i * 3 + 1];
+              const dx = Math.cos(a) * q * R;
+              const dy = z * q * R * 0.3;
+              const glow = Math.exp(-((((sweep - a) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) * 1.3);
+              const h = pts[i * 3 + 2];
+              const blip = h > 0.975;
+              const l = (blip ? 0.3 + 0.7 * glow : 0.12 + 0.55 * glow) * (front ? 1 : 0.65);
+              c.put(x + dx * cl - dy * sl, y + dx * sl + dy * cl, l, LIGHT, blip && glow > 0.3 ? PLUS : level(l * 0.85, h));
+            }
+          };
+          disk(false);
+          c.ball({ pts: watchPts(), pal: LIGHT, cx: x, cy: y, R, rot: t * 0.15, tilt: 0.25, light: SIDE_LIGHT, thin });
+          disk(true);
         } else {
           const R = B * 0.25;
           const ring = { pts: bandRing(), pal: AMBER, cx: x, cy: y, R, rot: t * 0.35, squash: 0.28, lean: 0.36, thin };

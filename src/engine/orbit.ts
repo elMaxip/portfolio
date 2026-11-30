@@ -11,7 +11,7 @@ const LEAN = -0.05;
 const CL = Math.cos(LEAN);
 const SL = Math.sin(LEAN);
 /** Distancia del centro del planeta a su nombre, en tamaños de botón. */
-const LABEL: Record<PlanetId, number> = { lumina: 0.41, huerto: 0.39, horario: 0.34, rutarinde: 0.36 };
+const LABEL: Record<PlanetId, number> = { lumina: 0.41, huerto: 0.39, horario: 0.34, rutarinde: 0.36, vigilante: 0.34 };
 const labelOf = (id: PlanetId) => LABEL[id] ?? 0.4;
 /** Segundos que descansa la órbita después de que un planeta llega al frente. */
 const REST = 5;
@@ -341,6 +341,7 @@ const AIM: Record<PlanetId, [number, number]> = {
   huerto: [0.41, 0.39],
   horario: [0.46, 0.33],
   rutarinde: [0.42, 0.38],
+  vigilante: [0.52, 0.33],
 };
 export const aimOf = (id: PlanetId): [number, number] => AIM[id] ?? [0.42, 0.4];
 export const CORNERS = [

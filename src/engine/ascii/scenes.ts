@@ -2,7 +2,7 @@ import { drawColony, prepareColony } from "../colony";
 import { hash, lazy, makeStars, noise, norm, points } from "../math";
 import { aimOf, CORNERS } from "../orbit";
 import { rockPoints } from "../rock";
-import { AMBER, BLUE, FAST, GREEN, ICE, MOON, SLOW, type Env, type Painter, type SceneKey, type Style, type View } from "../types";
+import { AMBER, BLUE, FAST, GREEN, ICE, LIGHT, MOON, SLOW, type Env, type Painter, type SceneKey, type Style, type View } from "../types";
 import { AsciiCanvas, forgetAtlases } from "./AsciiCanvas";
 import { surface } from "./surface";
 
@@ -66,17 +66,20 @@ export function createAscii(env: Env): Style {
   };
 
   // Proyectos: Lumina es un sol, Huerto Hogar tiene continentes, MiHorario, bandas y anillo,
-  // y RutaRinde es una luna con cráteres y un satélite que la recorre
+  // RutaRinde es una luna con cráteres y un satélite que la recorre, y Vigilante, un radar
   const CORONA = 900;
   const sunTex = lazy(() => surface(3, "sun"));
   const landTex = lazy(() => surface(21, "land"));
   const bandTex = lazy(() => surface(9, "bands"));
   const corona = lazy(() => points(CORONA, 0, 1, 31));
   const routeTex = lazy(() => surface(43, "craters"));
+  const RADAR = 700;
+  const watchTex = lazy(() => surface(57, "craters"));
+  const radar = lazy(() => points(RADAR, 1.3, 2.05, 77));
   const sistema: Scene = {
     fs: (w) => (w < 700 ? 7 : 10),
     step: FAST,
-    prepare: [sunTex, landTex, bandTex, corona, routeTex],
+    prepare: [sunTex, landTex, bandTex, corona, routeTex, watchTex, radar],
     draw(c, { t }) {
       const { orbit } = env;
       const layout = orbit.layout();
@@ -129,6 +132,31 @@ export function createAscii(env: Env): Style {
           trail(false);
           c.ball({ tex: routeTex(), pal: MOON, cx: x, cy: y, R, rot: t * 0.16, tilt: 0.15, light: SIDE_LIGHT });
           trail(true);
+        } else if (id === "vigilante") {
+          const R = B * 0.26;
+          // Un radar: el barrido da la vuelta al disco y deja encendido lo que acaba de pasar.
+          // Los pocos puntos que brillan más son lo que encontró; se apagan hasta la próxima vuelta
+          const pts = radar();
+          const sweep = t * 1.15;
+          const cl = Math.cos(0.22);
+          const sl = Math.sin(0.22);
+          const disk = (front: boolean) => {
+            for (let i = 0; i < RADAR; i++) {
+              const a = pts[i * 3];
+              const z = Math.sin(a);
+              if (z > 0 !== front) continue;
+              const q = pts[i * 3 + 1];
+              const dx = Math.cos(a) * q * R;
+              const dy = z * q * R * 0.3;
+              const glow = Math.exp(-((((sweep - a) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) * 1.3);
+              const blip = pts[i * 3 + 2] > 0.975;
+              const l = (blip ? 0.3 + 0.7 * glow : 0.12 + 0.6 * glow) * (front ? 1 : 0.65);
+              c.put(x + dx * cl - dy * sl, y + dx * sl + dy * cl, l, LIGHT, blip && glow > 0.3 ? "+" : glow > 0.5 ? "=" : glow > 0.2 ? "-" : ".");
+            }
+          };
+          disk(false);
+          c.ball({ tex: watchTex(), pal: LIGHT, cx: x, cy: y, R, rot: t * 0.2, tilt: 0.25, light: SIDE_LIGHT });
+          disk(true);
         } else {
           const R = B * 0.25;
           const ring = { pal: AMBER, cx: x, cy: y, R, rot: t * 1.2, squash: 0.28, lean: 0.36, inner: 1.35, outer: 1.95 };

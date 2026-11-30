@@ -61,6 +61,26 @@
   --rotulo: 87%;
   transform: translate(40cqw, -1cqw) scale(0.74);
 }
+.planeta[data-planeta="vigilante"] {
+  --brillo: var(--planeta-vigilante);
+  --rotulo: 84%;
+}
+/* Con cinco, dos adelante a los lados y dos atrás */
+.orbita[data-cantidad="5"] .planeta {
+  --lado: clamp(120px, 24vw, 360px);
+}
+.orbita[data-cantidad="5"] .planeta[data-planeta="huerto"] {
+  transform: translate(-42cqw, 3cqw) scale(0.7);
+}
+.orbita[data-cantidad="5"] .planeta[data-planeta="horario"] {
+  transform: translate(-20cqw, -8cqw) scale(0.48);
+}
+.orbita[data-cantidad="5"] .planeta[data-planeta="rutarinde"] {
+  transform: translate(20cqw, -8cqw) scale(0.48);
+}
+.orbita[data-cantidad="5"] .planeta[data-planeta="vigilante"] {
+  transform: translate(42cqw, 3cqw) scale(0.7);
+}
 .rotulo {
   position: absolute;
   left: 50%;
