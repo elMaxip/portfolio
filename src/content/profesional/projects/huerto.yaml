@@ -3,7 +3,7 @@ name: Huerto Hogar
 summary: Tienda de productos del campo
 problem: Una tienda de productos del campo necesitaba vender en línea con un catálogo fácil de editar.
 solution: Una tienda en React con micro-frontends y un backend NestJS de microservicios con JWT, más un panel para cambiar precios, stock y fotos.
-note: "Proyecto académico: la tienda y los datos de las capturas son ficticios."
+note: "Proyecto académico. Los micro-frontends y los microservicios no eran requisito: los elegí para aprender cómo funcionan por dentro. Para una tienda de este tamaño bastaría una sola aplicación. La tienda y los datos de las capturas son ficticios."
 technologies: [Web Components, React, TypeScript, Module Federation, TanStack Query, NestJS, PostgreSQL, Docker]
 # NestJS corre en Node: en el Stack, Node también aparece usado aquí
 alsoUses: [Node, HTML, CSS, Git]

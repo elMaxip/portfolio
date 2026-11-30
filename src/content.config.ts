@@ -105,6 +105,8 @@ const proSite = defineCollection({
     contact: z.object({
       title: z.string(),
       text: z.string(),
+      // Se muestra junto al formulario, por si EmailJS falla. Sin él, solo queda LinkedIn.
+      email: z.email().optional(),
       emailjs: z.object({ serviceId: z.string(), templateId: z.string(), publicKey: z.string() }),
     }),
   }),

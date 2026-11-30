@@ -42,9 +42,23 @@ const linkedin = footer.links.find((l) => l.href.includes("linkedin"));
     <Stack />
   </main>
   <Closing closing={contact}>
-    <ContactForm emailjs={contact.emailjs} client:idle />
+    <ContactForm emailjs={contact.emailjs} email={contact.email} client:idle />
+    {
+      contact.email && (
+        <p class="contacto-directo" data-bloque="1">
+          O escríbeme directo a <a class="nav sub" href={`mailto:${contact.email}`}>{contact.email}</a>
+        </p>
+      )
+    }
     <p class="contacto-sin-js" data-bloque="1">
-      Sin JavaScript el formulario no funciona: escríbeme por <a class="nav sub" href={linkedin?.href}>LinkedIn</a>.
+      Sin JavaScript el formulario no funciona: escríbeme por
+      {
+        contact.email ? (
+          <a class="nav sub" href={`mailto:${contact.email}`}>correo</a>
+        ) : (
+          <a class="nav sub" href={linkedin?.href}>LinkedIn</a>
+        )
+      }.
     </p>
   </Closing>
 </Layout>
@@ -58,6 +72,14 @@ const linkedin = footer.links.find((l) => l.href.includes("linkedin"));
   }
   .enlaces .nav {
     font-weight: 700;
+  }
+  .contacto-directo {
+    margin-top: -12px;
+    font-size: 1.0625rem;
+  }
+  .contacto-directo .nav {
+    font-weight: 700;
+    overflow-wrap: anywhere;
   }
 </style>
 

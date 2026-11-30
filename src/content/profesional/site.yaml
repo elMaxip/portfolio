@@ -45,6 +45,8 @@ main:
   contact:
     title: ¿Hablamos?
     text: Si tienes una vacante o un proyecto en mente, escríbeme y te respondo a tu correo.
+    # Correo visible junto al formulario (y en su mensaje de error)
+    email: maximosoto.g@gmail.com
     # Claves públicas de EmailJS: están hechas para ir en el navegador.
     # Los dominios permitidos y el límite de envíos se controlan en su panel.
     emailjs:

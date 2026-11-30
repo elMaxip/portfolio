@@ -2,6 +2,8 @@ import { type SubmitEvent, useEffect, useRef, useState } from "react";
 
 interface Props {
   emailjs: { serviceId: string; templateId: string; publicKey: string };
+  /** Si el envío falla, se ofrece escribir directo a este correo. */
+  email?: string;
 }
 
 const FIELDS = ["nombre", "correo", "asunto", "mensaje"] as const;
@@ -46,7 +48,7 @@ async function send({ serviceId, templateId, publicKey }: Props["emailjs"], v: V
 }
 
 /** Formulario de contacto con forma de terminal: cada campo es una ruta y el envío deja un registro. */
-export default function ContactForm({ emailjs }: Props) {
+export default function ContactForm({ emailjs, email }: Props) {
   const form = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [sending, setSending] = useState(false);
@@ -93,7 +95,10 @@ export default function ContactForm({ emailjs }: Props) {
       setSent(true);
     } else {
       add({ text: "> no se pudo enviar", tone: "error" });
-      add({ text: "estado: error. Vuelve a intentarlo o escríbeme por LinkedIn.", tone: "error" });
+      add({
+        text: `estado: error. Vuelve a intentarlo o escríbeme ${email ? `a ${email}` : "por LinkedIn"}.`,
+        tone: "error",
+      });
     }
     setSending(false);
   }

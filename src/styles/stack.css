@@ -147,23 +147,6 @@
 .celda-uso:focus-visible {
   outline-offset: -4px;
 }
-.matriz tfoot th,
-.matriz tfoot td {
-  padding-top: 16px;
-  border-top: 2px dashed var(--borde-tenue);
-  color: var(--secundario);
-  font-family: var(--f-mono);
-  font-size: 0.875rem;
-  font-weight: 400;
-}
-.pie-cuenta {
-  color: var(--texto);
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-.pie-cuenta[data-vacia] {
-  color: var(--borde-fuerte);
-}
 .fila-nota {
   padding: 8px 0 8px 4px;
   color: var(--secundario);

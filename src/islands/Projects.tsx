@@ -145,6 +145,13 @@ export default function Projects({ projects }: Props) {
       ?.scrollIntoView({ block: "center", behavior: "instant" });
   }, [linked]);
 
+  /** Pasa al proyecto siguiente desde el pie de la ventana: el planeta se elige como con un clic. */
+  const goNext = (next: Project) => {
+    document.querySelector<HTMLButtonElement>(`[data-planeta="${next.id}"]`)?.click();
+    // El enlace ya sube al inicio de la ventana; el foco va al título del nuevo proyecto
+    requestAnimationFrame(() => document.getElementById(`proyecto-${next.id}`)?.focus({ preventScroll: true }));
+  };
+
   const choose = (project: Project, e: MouseEvent) => {
     setSelected(project.id);
     setNotice(`Mostrando ${project.name}`);
@@ -191,7 +198,8 @@ export default function Projects({ projects }: Props) {
       </p>
 
       <div className="proyectos-lista" id="panel-proyecto" ref={panel}>
-        {projects.map((project) => {
+        {projects.map((project, n) => {
+          const next = projects[(n + 1) % projects.length];
           // Con video, es la primera vista y la que se ve al llegar; las capturas van después
           const offset = project.video ? 1 : 0;
           const view = shots[project.id] ?? 0;
@@ -207,10 +215,15 @@ export default function Projects({ projects }: Props) {
               data-proyecto={project.id}
             >
               <div className="proyecto-barra">
-                <h3 className="t-ventana" id={`proyecto-${project.id}`} translate="no">
-                  <span aria-hidden="true">&gt; </span>
-                  {project.name}
-                </h3>
+                <div className="proyecto-titulo">
+                  <h3 className="t-ventana" id={`proyecto-${project.id}`} translate="no" tabIndex={-1}>
+                    <span aria-hidden="true">&gt; </span>
+                    {project.name}
+                  </h3>
+                  <span className="proyecto-cuenta solo-js" data-lugar="barra">
+                    {n + 1} de {projects.length}
+                  </span>
+                </div>
                 <a className="nav solo-js" href="#proyectos">
                   Otros planetas <span aria-hidden="true">&nbsp;↑</span>
                 </a>
@@ -346,7 +359,18 @@ export default function Projects({ projects }: Props) {
                     </div>
                   )}
                   <ProjectFigure id={project.id} />
-                </div>              </div>
+                </div>
+              </div>
+              <div className="proyecto-pie solo-js">
+                {/* En celular el contador baja aquí, para no apretar la barra */}
+                <span className="proyecto-cuenta" data-lugar="pie" aria-hidden="true">
+                  {n + 1} de {projects.length}
+                </span>
+                <a className="nav" href="#panel-proyecto" onClick={() => goNext(next)}>
+                  <span>Siguiente proyecto: {next.name}</span>
+                  <span aria-hidden="true">&nbsp;→</span>
+                </a>
+              </div>
             </article>
           );
         })}

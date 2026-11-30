@@ -140,21 +140,6 @@ export default function Stack({ folders, projects, uses, notes, elsewhere }: Pro
                 );
               })}
             </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row">
-                  <span className="pie-nombre">por proyecto</span>
-                </th>
-                {projects.map((p) => {
-                  const count = shown.items.filter((name) => uses[name]?.includes(p.id)).length;
-                  return (
-                    <td key={p.id} className="pie-cuenta" data-vacia={count === 0 || undefined}>
-                      {count}/{shown.items.length}
-                    </td>
-                  );
-                })}
-              </tr>
-            </tfoot>
           </table>
         </div>
       </div>
