@@ -1,0 +1,35 @@
+order: 5
+name: Vigilante
+summary: Ofertas de cuatro tiendas, vigiladas
+problem: "Encontrar algo barato era revisar Facebook Marketplace, Mercado Libre, Lider y Sodimac a cada rato, y llegar tarde a la buena oferta."
+solution: Un scraper que busca en las cuatro, guarda el historial de cada precio y avisa por Telegram, correo o ntfy cuando algo baja o queda bajo tu objetivo, con una interfaz web para manejarlo todo.
+note: "Lo construí dirigiendo agentes de IA, evaluando y corrigiendo lo que generaban. Parte de un fork de ai-marketplace-monitor, reescrito en buena parte. Las capturas usan datos de demostración."
+technologies: [Python, Playwright, FastAPI, React, TypeScript, Vite, Docker]
+# También cuentan en el Stack
+alsoUses: [Claude, HTML, CSS, Git]
+links:
+  - label: Probar la demo
+    href: https://scrapper-elv.pages.dev/
+  - label: Código del monitor
+    href: https://github.com/elMaxip/marketplace-scrapper-latam
+  - label: Código de la interfaz
+    href: https://github.com/elMaxip/platform-scrapper-ui
+screenshotBackground: "#0a0a0a"
+# Capturas con datos de demostración: publicaciones, vendedores y precios inventados, con fotos libres de Wikimedia Commons.
+screenshots:
+  - label: Resultados
+    alt: Resultados de Vigilante con la mejor oportunidad del momento, una PS5 Slim a $329.990 bajo un objetivo de $350.000, las publicaciones nuevas de la semana y una tarjeta por búsqueda
+    image: ../../../assets/projects/vigilante/resultados.png
+    description: "Cada búsqueda es un grupo con su mínimo, promedio y máximo, calculados solo con lo que pasó los filtros: lo descartado se cuenta aparte en vez de ensuciar los números. La interfaz no pide todo de nuevo en cada visita: sincroniza un feed incremental en el que cada escritura lleva una revisión monótona, y un borrado llega como lápida para que la publicación no vuelva a aparecer."
+  - label: Ficha
+    alt: Ficha de una PS5 Slim publicada en Facebook a $429.990, con su historial de precios en escalones que bajó $20.000 en 24 días
+    image: ../../../assets/projects/vigilante/ficha.png
+    description: "Buscar y revisar son dos trabajos distintos. La búsqueda solo mira publicaciones nunca vistas; una ronda aparte vuelve a abrir las guardadas, y de ahí salen las bajadas de precio y el stock bajo. Una bajada se mide contra el último precio que se le avisó a cada persona, para no repetir un aviso que ya llegó. El gráfico es en escalones porque un precio se mantiene hasta el siguiente: una pendiente diría que fue derivando."
+  - label: En vivo
+    alt: Pantalla Estado con una búsqueda corriendo al mismo tiempo en Lider y Mercado Libre y la lista de búsquedas que usa el scraper, con la próxima de cada una
+    image: ../../../assets/projects/vigilante/estado.png
+    description: "Cada plataforma corre en su propio navegador y su propio hilo, porque Playwright no deja que sus objetos crucen hilos y Chromium bloquea su perfil. Lider y Sodimac se leen por el JSON que el propio sitio carga, no por el HTML, que cambia en cada deploy. La configuración es un archivo TOML que se puede editar a mano: la interfaz reescribe solo la sección que cambió y el monitor la aplica en segundos, incluso a la búsqueda en curso."
+  - label: Seguimiento
+    alt: Formulario Nuevo seguimiento con una página de producto de Pichara leída con el navegador, su foto, el precio de $7.990 y la disponibilidad
+    image: ../../../assets/projects/vigilante/seguimiento.png
+    description: "Se puede vigilar cualquier página de producto pegando su dirección. Título, precio, stock y disponibilidad salen del JSON-LD, los microdatos, OpenGraph o, si nada de eso existe, de heurísticas o de la IA, y la pantalla dice de dónde salió cada dato. Si la tienda rechaza la petición simple (Shopify responde 429), el backend abre un navegador propio, lee la página y lo cierra, aunque el monitor esté en pausa."

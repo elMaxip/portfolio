@@ -10,11 +10,11 @@
 - id: backend
   order: 3
   label: backend/
-  items: [Spring Boot, NestJS]
+  items: [Spring Boot, NestJS, FastAPI]
 - id: lenguajes
   order: 4
   label: lenguajes/
-  items: [HTML, CSS, TypeScript, JavaScript, Java, Go, Lua, Kotlin]
+  items: [HTML, CSS, TypeScript, JavaScript, Java, Python, Go, Lua, Kotlin]
 - id: herramientas
   order: 5
   label: herramientas/

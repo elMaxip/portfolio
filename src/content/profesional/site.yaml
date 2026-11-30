@@ -4,7 +4,7 @@ main:
   title: "Máximo Soto: desarrollador full stack en Chile"
   description: Desarrollador full stack junior. Construyo aplicaciones web de punta a punta, de la interfaz a la base de datos.
   hero:
-    tagline: Desarrollador full stack. Hice un punto de venta para almacenes, un generador de horarios desde Excel y una app Android que calcula cuánto deja cada viaje.
+    tagline: Desarrollador full stack. Hice un punto de venta para almacenes, un generador de horarios desde Excel, una app Android que calcula cuánto deja cada viaje y un monitor de precios para cuatro tiendas.
     cta:
       label: Escríbeme
       href: "#contacto"
@@ -39,7 +39,6 @@ main:
     # Tecnologías que no aparecen en ningún proyecto: dónde las usé
     notes:
       Go: Una API sin frameworks ni ORM, para ver cómo funciona un backend por dentro.
-      Claude: Con agentes de IA construí un monitor de precios, evaluando y corrigiendo lo que generaban.
       Astro: Este portafolio.
     # Las que no tienen nota
     elsewhere: Fuera de estos proyectos.

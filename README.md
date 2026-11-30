@@ -39,4 +39,5 @@ al compartir (ver `astro.config.mjs`). En otro hosting estático: definir `SITE_
 Después de publicar: pegar la dirección en un chat de WhatsApp para ver la vista previa
 (`public/compartir.jpg`, 1200 × 630) y agregar el sitio en Google Search Console.
 
-Las capturas de Lumina se tomaron con datos de demostración, sin marcas ni personas reales.
+Las capturas de Lumina se tomaron con datos de demostración, sin marcas ni personas reales. Las de Vigilante
+también: publicaciones, vendedores y precios inventados, con fotos libres de Wikimedia Commons.
