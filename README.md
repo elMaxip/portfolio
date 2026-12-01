@@ -55,9 +55,11 @@ Cambios: `supabase db push` (tabla) y `supabase functions deploy visita` (funci�
 
 `pnpm publicable` revisa los tipos, genera el sitio y termina con error si queda algo marcado `PENDIENTE`.
 
-En Vercel no hay que configurar nada: detecta Astro y pnpm, usa `404.html`, guarda en caché `/_astro/`
-y entrega la dirección de producción, con la que se activan los buscadores, el sitemap y la vista previa
-al compartir (ver `astro.config.mjs`). En otro hosting estático: definir `SITE_URL` y subir la carpeta `dist`.
+El sitio está en Cloudflare Pages (https://mxii.pages.dev), que lo genera en cada push a `main`. Al generar la rama de
+producción, `astro.config.mjs` usa esa dirección, y con ella se activan los buscadores, el sitemap, la vista previa
+al compartir y el registro de visitas. Las vistas previas de otras ramas quedan fuera de los buscadores y no cuentan
+visitas. Si cambia el dominio, actualizar `CLOUDFLARE_URL` en `astro.config.mjs`. En Vercel la dirección se toma
+sola; en otro hosting, definir `SITE_URL` y subir la carpeta `dist`.
 
 Después de publicar: pegar la dirección en un chat de WhatsApp para ver la vista previa
 (`public/compartir.jpg`, 1200 × 630) y agregar el sitio en Google Search Console.
