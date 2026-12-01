@@ -28,6 +28,29 @@ Con `/?fps` al final se ven los cuadros por segundo.
 - TypeScript queda en 6 porque `astro check` todavía no acepta la 7.
 - `<html>` lleva la apariencia: `data-tipo` (mini o retro) y `data-planetas` (suave o ascii).
 
+## Visitas
+
+Cada visita a la dirección pública se guarda en Supabase (proyecto `portfolio-visitas`) y llega un aviso al correo.
+No se guarda la IP ni nada que identifique a la persona: hora, página, de dónde llegó, dispositivo e idioma.
+
+- `src/scripts/visita.ts`: cuenta una visita por pestaña y página. Solo con dirección pública (canonical), así que
+  en el computador y en las vistas previas no cuenta.
+- `supabase/functions/visita`: descarta bots, guarda la visita y manda el correo con Resend (máximo 30 al día).
+- `supabase/migrations`: la tabla `visitas`. Sin políticas de RLS: la clave pública no puede leerla ni escribirla.
+- Para no contar tus visitas: entra una vez con `?no-contar` en cada navegador (`?contar` lo deshace).
+- Enlaces marcados: `?ref=cv` hace que el origen diga "cv" en vez del sitio anterior.
+
+Ver las visitas: en el panel de Supabase, Table Editor → `visitas`, o en el SQL Editor:
+
+```sql
+select creada at time zone 'America/Santiago' as hora, pagina, origen, dispositivo
+from visitas order by creada desc limit 50;
+```
+
+Cambios: `supabase db push` (tabla) y `supabase functions deploy visita` (función). La contraseña de la base está en
+`.env.local`, que no se sube. Los secretos de la función (`RESEND_API_KEY`, `AVISO_CORREO`) se cambian con
+`supabase secrets set`.
+
 ## Publicar
 
 `pnpm publicable` revisa los tipos, genera el sitio y termina con error si queda algo marcado `PENDIENTE`.
