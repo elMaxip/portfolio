@@ -1,7 +1,7 @@
 import { Orbit } from "./orbit";
 import { follow } from "./pointer";
 import { chosenStyle, loadStyle, type CreateStyle } from "./styles";
-import type { Env, Painter, SceneKey, Style, StyleName, View } from "./types";
+import { canvasOptions, type Env, type Painter, type SceneKey, type Style, type StyleName, type View } from "./types";
 
 export interface EngineScene extends View {
   painter: Painter;
@@ -50,7 +50,7 @@ export function startEngine(name: StyleName, create: CreateStyle): Engine {
   const scenes: EngineScene[] = [];
   const byCanvas = new Map<Element, EngineScene>();
   for (const el of document.querySelectorAll<HTMLCanvasElement>("canvas[data-escena]")) {
-    const ctx = el.getContext("2d");
+    const ctx = el.getContext("2d", canvasOptions());
     if (!ctx) continue;
     const view: View = { key: el.dataset.escena as SceneKey, el, ctx, w: 0, h: 0, t: 0, t0: 0 };
     const scene: EngineScene = Object.assign(view, {
@@ -193,6 +193,7 @@ export function startEngine(name: StyleName, create: CreateStyle): Engine {
   function repaint(): void {
     style = styleFor(current);
     for (const sc of scenes) {
+      sc.painter.dispose?.();
       sc.painter = style.create(sc);
       // Cada una se ajusta cuando se ve
       sc.fitted = false;

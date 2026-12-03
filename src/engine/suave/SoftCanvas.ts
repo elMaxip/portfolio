@@ -1,7 +1,7 @@
 import { hash, ramp, type Star } from "../math";
 import { rockPoints } from "../rock";
 import { textMask, type MaskGrid } from "../textmask";
-import type { Mouse, Vec3, View } from "../types";
+import { canvasOptions, type Mouse, type Vec3, type View } from "../types";
 
 export const GLYPHS = "·:+x*oae08-|<>/=";
 
@@ -162,8 +162,13 @@ export class SoftCanvas {
   /** Los píxeles de `sheet.at`, ya convertidos al ancho de este lienzo. */
   private offsets!: Int32Array;
   private text: MaskGrid | null = null;
-  private readonly small = document.createElement("canvas");
-  private readonly smallCtx = this.small.getContext("2d")!;
+  /**
+   * Resplandor: la imagen reducida a 1/7, en un lienzo aparte encima de la escena. Lo estira
+   * y lo suma el navegador al componer la página (en la tarjeta gráfica); hacerlo con
+   * drawImage sobre el lienzo entero costaba la mitad de cada cuadro en Firefox.
+   */
+  private small: HTMLCanvasElement | null = null;
+  private smallCtx: CanvasRenderingContext2D | null = null;
   private readonly el: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
 
@@ -184,14 +189,40 @@ export class SoftCanvas {
     this.d = d;
     this.W = this.el.width = Math.max(1, Math.round(w * d));
     this.H = this.el.height = Math.max(1, Math.round(h * d));
-    this.small.width = Math.max(1, Math.round(this.W / 7));
-    this.small.height = Math.max(1, Math.round(this.H / 7));
+    this.placeGlow();
     this.img = this.ctx.createImageData(this.W, this.H);
     this.buf = new Uint32Array(this.img.data.buffer);
     const sheet = (this.sheet = stamps(fs, d));
     this.offsets = Int32Array.from(sheet.at, (q) => Math.floor(q / sheet.bw) * this.W + (q % sheet.bw));
     this.bodies.length = 0;
     this.measureText();
+  }
+
+  /** Crea el lienzo del resplandor la primera vez y lo pone justo sobre la escena. */
+  private placeGlow(): void {
+    const el = this.el;
+    if (!this.small) {
+      const small = (this.small = document.createElement("canvas"));
+      small.setAttribute("aria-hidden", "true");
+      small.style.cssText =
+        "position:absolute;margin:0;padding:0;border:0;pointer-events:none;mix-blend-mode:plus-lighter;opacity:0.3";
+      this.smallCtx = small.getContext("2d", canvasOptions());
+      el.after(small);
+    }
+    const small = this.small;
+    small.width = Math.max(1, Math.round(this.W / 7));
+    small.height = Math.max(1, Math.round(this.H / 7));
+    // Mismo contenedor posicionado que la escena: basta copiar su caja
+    small.style.left = el.offsetLeft + "px";
+    small.style.top = el.offsetTop + "px";
+    small.style.width = el.clientWidth + "px";
+    small.style.height = el.clientHeight + "px";
+  }
+
+  /** Quita el resplandor al cambiar de estilo. */
+  dispose(): void {
+    this.small?.remove();
+    this.small = this.smallCtx = null;
   }
 
   measureText(): void {
@@ -396,21 +427,18 @@ export class SoftCanvas {
 
   /** Pasa los caracteres al lienzo y agrega resplandor, cuerpos y halos. */
   render(): void {
-    const { ctx, W, H, small, smallCtx: sx } = this;
+    const { ctx, small, smallCtx: sx } = this;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
     ctx.putImageData(this.img, 0, 0);
     this.buf.fill(0);
-    // Resplandor suave: la misma imagen, reducida y difuminada
-    sx.imageSmoothingQuality = "high";
-    sx.globalCompositeOperation = "copy";
-    sx.drawImage(this.el, 0, 0, small.width, small.height);
-    ctx.imageSmoothingQuality = "high";
-    ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.3;
-    ctx.drawImage(small, 0, 0, W, H);
-    ctx.globalAlpha = 1;
+    // Resplandor suave: la misma imagen, reducida; el navegador la estira y difumina al componer
+    if (small && sx) {
+      sx.imageSmoothingQuality = "high";
+      sx.globalCompositeOperation = "copy";
+      sx.drawImage(this.el, 0, 0, small.width, small.height);
+    }
     // Cuerpo de cada planeta, por debajo de los caracteres
     ctx.globalCompositeOperation = "destination-over";
     ctx.setTransform(this.d, 0, 0, this.d, 0, 0);

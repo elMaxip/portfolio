@@ -360,6 +360,7 @@ export function createSoft(env: Env): Style {
         prepare: [...scene.prepare, () => canvas.prepare(scene.fs(view.el.clientWidth))],
         fit: () => canvas.fit(view.w, view.h, scene.fs(view.w)),
         measureText: () => canvas.measureText(),
+        dispose: () => canvas.dispose(),
         paint() {
           canvas.t = view.t;
           scene.draw(canvas, view);

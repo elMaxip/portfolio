@@ -44,6 +44,8 @@ export interface Painter {
   /** Cálculos que se pueden adelantar, en pasos cortos y sin dibujar. */
   readonly prepare: readonly (() => unknown)[];
   paint(): void;
+  /** Quita lo que la escena agregó a la página, al cambiar de estilo. */
+  dispose?(): void;
 }
 
 export type StyleName = "suave" | "ascii";
@@ -53,6 +55,15 @@ export interface Style {
   /** Olvida los caracteres dibujados con una tipografía que aún no había cargado. */
   forgetGlyphs(): void;
 }
+
+/**
+ * Firefox dibuja los lienzos acelerados en otro hilo: cada putImageData copia la imagen entera
+ * y cada drawImage desde un lienzo recién escrito espera a ese hilo. Con willReadFrequently
+ * los dibuja en la misma página, que para estas escenas es mucho más rápido.
+ * Los demás navegadores van bien acelerados y quedan como estaban.
+ */
+export const canvasOptions = (): CanvasRenderingContext2DSettings | undefined =>
+  /Firefox\//.test(navigator.userAgent) ? { willReadFrequently: true } : undefined;
 
 /** Segundos entre cuadros: unos 30 por segundo. */
 export const SLOW = 1 / 31;
