@@ -83,12 +83,13 @@
 .titulo {
   width: fit-content;
   margin: 0;
-  padding: 0.16em 0.42em 0.2em;
+  --relleno: 0.16em 0.42em 0.2em;
+  padding: var(--relleno);
   background: var(--texto);
   color: var(--fondo);
 }
 [data-tipo="retro"] .titulo {
-  padding: 0.14em 0.4em;
+  --relleno: 0.14em 0.4em;
   font-variation-settings: "BLED" 10, "SCAN" 6;
 }
 

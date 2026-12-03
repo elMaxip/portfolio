@@ -66,22 +66,28 @@
 /* Ligadas al scroll: donde no se puede, los títulos y el párrafo quedan en su estado final */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    /* La barra es el fondo del título y el texto recortado va en el span interno:
+       Firefox no mezcla capas con clip text y border-box en un mismo fondo */
     .titulo {
       --p: 100%;
-      color: transparent;
-      background: none;
-      background-image:
-        linear-gradient(var(--fondo), var(--fondo)), linear-gradient(var(--texto), var(--texto)),
-        linear-gradient(var(--texto), var(--texto));
-      background-size:
-        var(--p) 100%,
-        100% 100%,
-        var(--p) 100%;
-      background-repeat: no-repeat;
-      -webkit-background-clip: text, text, border-box;
-      background-clip: text, text, border-box;
+      padding: 0;
+      background: linear-gradient(var(--texto), var(--texto)) no-repeat;
+      background-size: var(--p) 100%;
       animation: barra linear both;
       animation-range: entry 10% cover 30%;
+    }
+    .titulo > span {
+      --p: inherit;
+      display: block;
+      padding: var(--relleno);
+      color: transparent;
+      background-image: linear-gradient(var(--fondo), var(--fondo)), linear-gradient(var(--texto), var(--texto));
+      background-size:
+        var(--p) 100%,
+        100% 100%;
+      background-repeat: no-repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
     }
     [data-tipo="retro"] .titulo {
       animation-name: barraRetro;
